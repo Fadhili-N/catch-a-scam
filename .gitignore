@@ -42,3 +42,5 @@ next-env.d.ts
 
 # Allow the template so other developers know which variables are required
 !.env.example
+
+.vercel
