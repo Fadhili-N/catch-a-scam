@@ -18,7 +18,26 @@ type ReportWithIdentifiers = Report & { identifiers: Identifier[] }
 // than taking one as a parameter: cache() keys on its arguments by
 // identity, and two separate createClient() calls are two different
 // object references even though they behave identically.
-const getAccount = cache(async (platform: string, handle: string): Promise<Account | null> => {
+// Defensive, found empirically: generateMetadata and the page component
+// below both read params.handle for the same request, and in practice
+// one of them can come through still percent-encoded (e.g. "Foo%20Bar")
+// while the other is already decoded ("Foo Bar") — confirmed by logging
+// both call sites against the same request. Since cache() only dedupes
+// calls with identical arguments, that mismatch meant whichever call ran
+// second (always-encoded) failed to match the handle stored in the
+// database and 404'd the page, even though the account genuinely existed
+// and the first call had just found it fine. Decoding defensively here
+// makes this correct regardless of which form Next.js hands over.
+function normalizeHandleParam(handle: string): string {
+  try {
+    return decodeURIComponent(handle)
+  } catch {
+    return handle // malformed %-sequence — fall back to the raw value rather than throw
+  }
+}
+
+const getAccount = cache(async (platform: string, rawHandle: string): Promise<Account | null> => {
+  const handle = normalizeHandleParam(rawHandle)
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('accounts')

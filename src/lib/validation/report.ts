@@ -15,7 +15,18 @@ export const reportDetailsSchema = z.object({
     .string()
     .trim()
     .min(2, 'Enter the handle as it appears on their page.')
-    .max(60, 'That handle looks too long — check for a pasting mistake.'),
+    .max(60, 'That handle looks too long — check for a pasting mistake.')
+    // A real TikTok/Instagram/Facebook handle never contains spaces or
+    // punctuation beyond . _ - — only letters, numbers, and those three.
+    // Found the hard way: a business/display name typed here instead of
+    // an actual @handle ("Styled by Naomi") created an account whose page
+    // was unreachable, because a handle with spaces can't round-trip
+    // cleanly through a URL path segment. The place for a free-text
+    // business name is the separate "Page name shown" field below.
+    .regex(
+      /^[a-zA-Z0-9._-]+$/,
+      'Enter their actual @handle (letters, numbers, periods, underscores only) — no spaces. Put the shop’s name in "Page name shown" instead.'
+    ),
   displayName: z.string().trim().max(120, 'Keep the display name under 120 characters.').optional(),
   promisedItem: z.string().trim().min(2, 'Say what they were selling.').max(200, 'Keep this under 200 characters.'),
   narrative: z
