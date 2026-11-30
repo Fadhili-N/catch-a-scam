@@ -8,6 +8,14 @@ import type { ReportStatus } from '@/lib/types'
 
 const TABS: ReportStatus[] = ['pending', 'approved', 'rejected']
 
+// Extends how long Vercel keeps this route's function alive after the
+// response is sent — needed for the after() call in actions.ts'
+// approveReport to have a real chance of finishing its (often slow,
+// Render-free-tier-cold-start) call to the image-matching service,
+// rather than being cut off right away. The moderator's own click still
+// returns immediately either way; this only affects the background work.
+export const maxDuration = 30
+
 async function getReports(supabase: SupabaseClient, status: ReportStatus): Promise<ReportForModeration[]> {
   const { data, error } = await supabase
     .from('reports')

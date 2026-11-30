@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
 import { requireModerator } from '@/lib/auth'
 
 /**
@@ -31,13 +32,26 @@ import { requireModerator } from '@/lib/auth'
 /**
  * Asks the Python image-matching service (services/image-matching) to
  * hash this report's evidence and check it against everything else
- * already reported. Best-effort: approval has already fully succeeded by
- * the time this runs, so a down or slow image service should never make
- * the moderator's "Approve" click look like it failed. A 10s timeout
- * guards against a hung request blocking the response — this is a plain
- * fetch, not a true background job, which matters on a serverless host:
- * an un-awaited promise can be killed the instant the response is sent,
- * so "fire and forget" would risk the call never actually completing.
+ * already reported.
+ *
+ * This used to be a plain `await` in the middle of approveReport, which
+ * is wrong: it made the moderator's "Approve" click wait on a third-party
+ * service that has nothing to do with whether the report gets approved.
+ * On Render's free tier, that service sleeps after inactivity and can
+ * take well over 10 seconds to wake — so every click sat there looking
+ * frozen for the full timeout before anything visibly happened, which is
+ * exactly the bug reported: "the approve button isn't letting me
+ * through" (confirmed in Vercel's logs: four back-to-back 10s timeouts
+ * from repeated clicks, while the report had in fact already been
+ * approved by the first one — the slow part was only ever this call).
+ *
+ * Fixed with Next's after(), which runs a callback once the response has
+ * already been sent — the moderator's click returns immediately, and
+ * this still gets to run to completion afterward rather than risking
+ * being killed mid-flight the way a bare un-awaited promise would be on
+ * a serverless host. See the maxDuration export in moderate/page.tsx,
+ * which extends how long the platform lets this function keep running
+ * after the response so this has a real window to finish in.
  */
 async function triggerImageAnalysis(reportId: string) {
   const url = process.env.IMAGE_MATCHING_SERVICE_URL
@@ -48,7 +62,7 @@ async function triggerImageAnalysis(reportId: string) {
     await fetch(`${url}/internal/reports/${reportId}/analyze`, {
       method: 'POST',
       headers: { 'X-Internal-Secret': secret },
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(25_000), // generous now that it no longer blocks the moderator
     })
   } catch (err) {
     console.error('Image matching service call failed (non-fatal):', err)
@@ -89,7 +103,7 @@ export async function approveReport(formData: FormData) {
     .single()
   if (accountError) throw new Error(accountError.message)
 
-  await triggerImageAnalysis(reportId)
+  after(() => triggerImageAnalysis(reportId))
 
   revalidatePath('/moderate')
 }

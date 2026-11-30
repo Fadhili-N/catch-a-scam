@@ -1,6 +1,7 @@
 import { formatMoney, formatDate, IDENTIFIER_LABELS } from '@/lib/format'
 import type { Account, Evidence, Identifier, Report } from '@/lib/types'
 import { approveReport, rejectReport } from '@/app/moderate/actions'
+import { SubmitButton } from './submit-button'
 
 export type ReportForModeration = Report & {
   accounts: Account
@@ -60,9 +61,9 @@ export function ReportCard({
         <div className="mt-4 flex flex-wrap items-start gap-2">
           <form action={approveReport}>
             <input type="hidden" name="reportId" value={report.id} />
-            <button type="submit" className="rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white">
+            <SubmitButton pendingLabel="Approving…" className="rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white">
               Approve
-            </button>
+            </SubmitButton>
           </form>
 
           <form action={rejectReport} className="flex flex-1 gap-2">
@@ -73,9 +74,12 @@ export function ReportCard({
               placeholder="Reason (shown to no one but kept for the record)"
               className="flex-1 rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
             />
-            <button type="submit" className="rounded-lg border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700">
+            <SubmitButton
+              pendingLabel="Rejecting…"
+              className="rounded-lg border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700"
+            >
               Reject
-            </button>
+            </SubmitButton>
           </form>
         </div>
       ) : (
