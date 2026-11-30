@@ -4,6 +4,7 @@ import { useState } from 'react'
 import type { Category, Platform } from '@/lib/types'
 import { CATEGORY_LABELS, PLATFORM_LABELS } from './types'
 import { EvidenceThumbnail } from './evidence-thumbnail'
+import { DropZone } from './drop-zone'
 
 const MAX_PRODUCT_PHOTO_BYTES = 8 * 1024 * 1024
 
@@ -28,9 +29,8 @@ interface StepDetailsProps {
 export function StepDetails({ value, onChange, errors }: StepDetailsProps) {
   const [photoPickError, setPhotoPickError] = useState<string | null>(null)
 
-  function handlePhotoPicked(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    event.target.value = ''
+  function handlePhotoPicked(files: File[]) {
+    const file = files[0]
     if (!file) return
 
     if (!file.type.startsWith('image/')) {
@@ -134,7 +134,9 @@ export function StepDetails({ value, onChange, errors }: StepDetailsProps) {
             <EvidenceThumbnail blob={value.productPhoto} onRemove={() => onChange({ productPhoto: null })} />
           </div>
         ) : (
-          <input type="file" accept="image/*" onChange={handlePhotoPicked} className="mt-2 text-sm" />
+          <div className="mt-2">
+            <DropZone onFiles={handlePhotoPicked} label="Drag their product photo here, or click to browse" />
+          </div>
         )}
         {photoPickError && <p className="mt-1 text-sm text-red-600">{photoPickError}</p>}
       </div>

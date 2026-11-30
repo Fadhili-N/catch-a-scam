@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { RedactCanvas } from '@/components/redact-canvas'
 import { EvidenceThumbnail } from './evidence-thumbnail'
+import { DropZone } from './drop-zone'
 import type { EvidenceItem } from './types'
 
 const MAX_FILE_BYTES = 8 * 1024 * 1024 // 8MB — generous for a phone screenshot, small enough to upload quickly
@@ -15,10 +16,7 @@ interface StepEvidenceProps {
 export function StepEvidence({ items, onChange }: StepEvidenceProps) {
   const [pickError, setPickError] = useState<string | null>(null)
 
-  function handleFilesPicked(event: React.ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? [])
-    event.target.value = '' // allow re-picking the same file later if it gets removed
-
+  function handleFiles(files: File[]) {
     const accepted: EvidenceItem[] = []
     for (const file of files) {
       if (!file.type.startsWith('image/')) {
@@ -50,7 +48,11 @@ export function StepEvidence({ items, onChange }: StepEvidenceProps) {
         personal details before each one uploads.
       </p>
 
-      <input type="file" accept="image/*" multiple onChange={handleFilesPicked} className="text-sm" />
+      <DropZone
+        onFiles={handleFiles}
+        multiple
+        label="Drag screenshots here — from WhatsApp Desktop, Photos, anywhere — or click to browse"
+      />
       {pickError && <p className="text-sm text-red-600">{pickError}</p>}
 
       <div className="space-y-4">
